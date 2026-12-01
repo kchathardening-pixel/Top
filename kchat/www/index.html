@@ -435,28 +435,31 @@ async function boot(){
 }
 /* ================= авторизация ================= */
 function authScreen(){
-  const app=$("#app");app.innerHTML="";let mode="in";
+  const app=$("#app");app.innerHTML="";
   const el=document.createElement("div");el.className="screen auth";
   el.innerHTML=`<div class="box"><div class="logo">${I("send2")}</div><h1>Kstar Chat</h1><p class="d">Быстрый и безопасный мессенджер</p>
-  <div class="seg"><button data-m="in" class="on">Вход</button><button data-m="up">Регистрация</button></div>
-  <input class="field" id="a-name" placeholder="Ваше имя" maxlength="48" hidden>
+  <button class="btn" id="a-guest" style="margin-top:0">Войти как гость</button>
+  <div class="foot" style="text-align:center;padding:18px 0 10px">или войдите в аккаунт</div>
   <input class="field" id="a-user" placeholder="Имя пользователя" autocapitalize="none" autocomplete="username" maxlength="24">
   <input class="field" id="a-pass" type="password" placeholder="Пароль" autocomplete="current-password">
-  <div class="err" id="a-err"></div><button class="btn" id="a-go">Войти</button>
+  <div class="err" id="a-err"></div><button class="btn" id="a-go" style="background:var(--cell);color:var(--acc);margin-top:6px">Войти</button>
   ${S.demo?'<p class="d" style="margin-top:18px;font-size:13px">Нет связи с сервером. Включён демо-режим: данные хранятся только на этом устройстве.</p>':""}</div>`;
   app.appendChild(el);
-  $$(".seg button",el).forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$(".seg button",el).forEach(x=>x.classList.toggle("on",x===b));$("#a-name",el).hidden=mode==="in";$("#a-go",el).textContent=mode==="in"?"Войти":"Создать аккаунт";$("#a-err",el).textContent=""});
+  const rnd=(n,al)=>Array.from({length:n},()=>al[Math.floor(Math.random()*al.length)]).join("");
+  const guest=async()=>{
+    const err=$("#a-err",el),btn=$("#a-guest",el);err.textContent="";btn.disabled=true;
+    try{
+      let g=LS.get("ks_guest",null);
+      if(g){try{S.me=await S.api.signIn(g.u,g.p)}catch(e){g=null}}
+      if(!g){g={u:"guest_"+rnd(8,"abcdefghjkmnpqrstuvwxyz23456789"),p:rnd(18,"abcdefghjkmnpqrstuvwxyz23456789")};
+        S.me=await S.api.signUp(g.u,"Гость "+rnd(4,"0123456789"),g.p);LS.set("ks_guest",g)}
+      startApp()}
+    catch(e){err.textContent=e.message||"Ошибка"}finally{btn.disabled=false}};
   const go=async()=>{
-    const u=$("#a-user",el).value.trim().toLowerCase().replace(/^@/,""),p=$("#a-pass",el).value,n=$("#a-name",el).value.trim(),err=$("#a-err",el),btn=$("#a-go",el);
-    err.textContent="";
-    if(!/^[a-z0-9_]{3,24}$/.test(u))return err.textContent="Имя пользователя: 3–24 символа, латиница, цифры и _";
-    if(p.length<6)return err.textContent="Пароль не короче 6 символов";
-    if(mode==="up"&&!n)return err.textContent="Введите имя";
-    btn.disabled=true;
-    try{S.me=mode==="in"?await S.api.signIn(u,p):await S.api.signUp(u,n,p);startApp()}
-    catch(e){err.textContent=e.message||"Ошибка"}finally{btn.disabled=false}
-  };
-  $("#a-go",el).onclick=go;el.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+    const u=$("#a-user",el).value.trim().toLowerCase().replace(/^@/,""),p=$("#a-pass",el).value,err=$("#a-err",el),btn=$("#a-go",el);err.textContent="";
+    if(!u||!p)return err.textContent="Введите имя пользователя и пароль";
+    btn.disabled=true;try{S.me=await S.api.signIn(u,p);startApp()}catch(e){err.textContent=e.message||"Ошибка"}finally{btn.disabled=false}};
+  $("#a-guest",el).onclick=guest;$("#a-go",el).onclick=go;el.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
 }
 /* ================= основное приложение ================= */
 async function startApp(){
