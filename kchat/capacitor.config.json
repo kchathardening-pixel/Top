@@ -1,0 +1,7 @@
+{
+  "appId": "ru.kstar.chat",
+  "appName": "Kstar Chat",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "android": { "allowMixedContent": false }
+}
